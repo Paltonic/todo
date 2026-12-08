@@ -1,6 +1,6 @@
 // Service worker sederhana: membuat aplikasi bisa di-install
 // dan tetap terbuka (tampilan terakhir) saat sinyal jelek.
-const CACHE = "tugas-kita-v1";
+const CACHE = "tugas-kita-v2";
 const SHELL = ["/", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

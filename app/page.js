@@ -128,6 +128,14 @@ export default function Home() {
     }
   };
 
+  const handleUpdate = async (todo, fields) => {
+    try {
+      await updateDoc(doc(colOf(activeId), todo.id), fields);
+    } catch (e) {
+      setError("Gagal menyimpan perubahan: " + e.message);
+    }
+  };
+
   const handleDelete = async (todo) => {
     const { id, ...data } = todo;
     try {
@@ -371,6 +379,7 @@ export default function Home() {
               todo={t}
               onToggle={handleToggle}
               onDelete={handleDelete}
+              onUpdate={handleUpdate}
               showAddedBy={t.addedBy && t.addedBy !== active.name}
             />
           ))}
