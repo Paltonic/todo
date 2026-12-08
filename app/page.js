@@ -16,14 +16,16 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from "firebase/firestore";
 import { getFirebase } from "@/lib/firebase";
 import { PEOPLE, findPersonByEmail } from "@/lib/people";
-import { daysUntil, sortTodos } from "@/lib/todo-utils";
+import { computeNotifyAt, daysUntil, sortTodos } from "@/lib/todo-utils";
 import TodoForm from "@/components/TodoForm";
 import TodoItem from "@/components/TodoItem";
 import InstallButton from "@/components/InstallButton";
+import NotifyBanner from "@/components/NotifyBanner";
 
 const FILTERS = [
   { value: "aktif", label: "Belum selesai" },
@@ -37,6 +39,11 @@ const SORTS = [
   { value: "prioritas", label: "Prioritas tertinggi" },
   { value: "terbaru", label: "Baru ditambahkan" },
 ];
+
+const notifyField = (t) => {
+  const at = computeNotifyAt(t);
+  return at ? Timestamp.fromDate(at) : null;
+};
 
 const emptyLists = () => Object.fromEntries(PEOPLE.map((p) => [p.id, []]));
 
@@ -104,13 +111,19 @@ export default function Home() {
     toastTimer.current = setTimeout(() => setToast(null), 5000);
   };
 
-  const handleAdd = async ({ title, priority, deadline }) => {
+  const handleAdd = async ({ title, priority, deadline, time, remind }) => {
+    const data = {
+      title,
+      priority,
+      deadline: deadline || null,
+      time: deadline && time ? time : null,
+      remind: remind || "auto",
+      done: false,
+    };
     try {
       await addDoc(colOf(activeId), {
-        title,
-        priority,
-        deadline: deadline || null,
-        done: false,
+        ...data,
+        notifyAt: notifyField(data),
         createdAt: serverTimestamp(),
         addedBy: me?.name || user.email,
       });
@@ -122,7 +135,11 @@ export default function Home() {
 
   const handleToggle = async (todo) => {
     try {
-      await updateDoc(doc(colOf(activeId), todo.id), { done: !todo.done });
+      const done = !todo.done;
+      await updateDoc(doc(colOf(activeId), todo.id), {
+        done,
+        notifyAt: notifyField({ ...todo, done }),
+      });
     } catch (e) {
       setError("Gagal mengubah tugas: " + e.message);
     }
@@ -130,7 +147,10 @@ export default function Home() {
 
   const handleUpdate = async (todo, fields) => {
     try {
-      await updateDoc(doc(colOf(activeId), todo.id), fields);
+      await updateDoc(doc(colOf(activeId), todo.id), {
+        ...fields,
+        notifyAt: notifyField({ ...todo, ...fields }),
+      });
     } catch (e) {
       setError("Gagal menyimpan perubahan: " + e.message);
     }
@@ -295,6 +315,8 @@ export default function Home() {
           );
         })}
       </nav>
+
+      <NotifyBanner personId={me.id} />
 
       <section className="card summary">
         <p className="summary-title">

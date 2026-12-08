@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PRIORITIES, deadlineInfo, formatDate, addDays } from "@/lib/todo-utils";
+import { PRIORITIES, deadlineInfo, formatDate } from "@/lib/todo-utils";
+import WhenPicker from "@/components/WhenPicker";
 
 export default function TodoItem({ todo, onToggle, onDelete, onUpdate, showAddedBy }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(todo.title);
   const [priority, setPriority] = useState(todo.priority);
   const [deadline, setDeadline] = useState(todo.deadline || "");
+  const [time, setTime] = useState(todo.time || "");
+  const [remind, setRemind] = useState(todo.remind || "auto");
   const inputRef = useRef(null);
 
-  const info = deadlineInfo(todo.deadline);
+  const info = deadlineInfo(todo.deadline, todo.time);
   const pLabel = PRIORITIES.find((p) => p.value === todo.priority)?.label ?? "Sedang";
+  const hasReminder = !todo.done && todo.notifyAt;
 
   useEffect(() => {
     if (editing) inputRef.current?.select();
@@ -21,6 +25,8 @@ export default function TodoItem({ todo, onToggle, onDelete, onUpdate, showAdded
     setTitle(todo.title);
     setPriority(todo.priority);
     setDeadline(todo.deadline || "");
+    setTime(todo.time || "");
+    setRemind(todo.remind || "auto");
     setEditing(true);
   };
 
@@ -30,7 +36,13 @@ export default function TodoItem({ todo, onToggle, onDelete, onUpdate, showAdded
       inputRef.current?.focus();
       return;
     }
-    onUpdate(todo, { title: clean, priority, deadline: deadline || null });
+    onUpdate(todo, {
+      title: clean,
+      priority,
+      deadline: deadline || null,
+      time: deadline && time ? time : null,
+      remind,
+    });
     setEditing(false);
   };
 
@@ -52,46 +64,31 @@ export default function TodoItem({ todo, onToggle, onDelete, onUpdate, showAdded
             maxLength={140}
           />
           <div className="edit-options">
-            <div className="segmented">
-              {PRIORITIES.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  className={`seg seg-${p.value} ${priority === p.value ? "active" : ""}`}
-                  onClick={() => setPriority(p.value)}
-                >
-                  <i className={`dot dot-${p.value}`} />
-                  {p.label}
-                </button>
-              ))}
+            <div className="option-group">
+              <span className="option-label">Prioritas</span>
+              <div className="segmented">
+                {PRIORITIES.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    className={`seg seg-${p.value} ${priority === p.value ? "active" : ""}`}
+                    onClick={() => setPriority(p.value)}
+                  >
+                    <i className={`dot dot-${p.value}`} />
+                    {p.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="date-row">
-              <button
-                type="button"
-                className={`chip ${deadline === addDays(0) ? "active" : ""}`}
-                onClick={() => setDeadline(addDays(0))}
-              >
-                Hari ini
-              </button>
-              <button
-                type="button"
-                className={`chip ${deadline === addDays(1) ? "active" : ""}`}
-                onClick={() => setDeadline(addDays(1))}
-              >
-                Besok
-              </button>
-              <input
-                type="date"
-                className="date-input"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-              />
-              {deadline && (
-                <button type="button" className="chip ghost" onClick={() => setDeadline("")}>
-                  Tanpa deadline
-                </button>
-              )}
-            </div>
+            <WhenPicker
+              compact
+              deadline={deadline}
+              setDeadline={setDeadline}
+              time={time}
+              setTime={setTime}
+              remind={remind}
+              setRemind={setRemind}
+            />
           </div>
           <div className="edit-actions">
             <button type="button" className="btn-cancel" onClick={() => setEditing(false)}>
@@ -134,6 +131,11 @@ export default function TodoItem({ todo, onToggle, onDelete, onUpdate, showAdded
             </svg>
             {info.label}
           </span>
+          {hasReminder && (
+            <span className="badge badge-bell" title="Pengingat aktif">
+              🔔
+            </span>
+          )}
           {showAddedBy && <span className="badge badge-from">dari {todo.addedBy}</span>}
         </div>
       </div>

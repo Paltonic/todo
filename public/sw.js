@@ -1,6 +1,5 @@
-// Service worker sederhana: membuat aplikasi bisa di-install
-// dan tetap terbuka (tampilan terakhir) saat sinyal jelek.
-const CACHE = "tugas-kita-v2";
+// Service worker: install aplikasi, cache tampilan, dan notifikasi pengingat.
+const CACHE = "tugas-kita-v3";
 const SHELL = ["/", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -20,9 +19,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  // Hanya cache file dari domain aplikasi sendiri (bukan Firebase/Google)
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/__/")) return; // halaman login Firebase
+  if (url.pathname.startsWith("/__/") || url.pathname.startsWith("/.netlify/")) return;
 
   e.respondWith(
     fetch(req)
@@ -34,5 +32,37 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(() => caches.match(req).then((r) => r || caches.match("/")))
+  );
+});
+
+// ---------- Notifikasi pengingat (dikirim lewat Firebase Cloud Messaging) ----------
+self.addEventListener("push", (e) => {
+  let payload = {};
+  try {
+    payload = e.data ? e.data.json() : {};
+  } catch {
+    payload = { body: e.data ? e.data.text() : "" };
+  }
+  const d = payload.data || payload.notification || payload;
+  e.waitUntil(
+    self.registration.showNotification(d.title || "Tugas Kita", {
+      body: d.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: d.tag || undefined,
+      data: { url: d.url || "/" },
+      vibrate: [200, 100, 200],
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) return c.focus();
+      return self.clients.openWindow(url);
+    })
   );
 });

@@ -2,17 +2,14 @@
 
 import { useRef, useState } from "react";
 import { PRIORITIES, addDays } from "@/lib/todo-utils";
-
-const QUICK_DATES = [
-  { label: "Hari ini", days: 0 },
-  { label: "Besok", days: 1 },
-  { label: "Minggu depan", days: 7 },
-];
+import WhenPicker from "@/components/WhenPicker";
 
 export default function TodoForm({ onAdd, placeholder = "Mau mengerjakan apa?" }) {
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState("sedang");
   const [deadline, setDeadline] = useState(addDays(0));
+  const [time, setTime] = useState("");
+  const [remind, setRemind] = useState("auto");
   const inputRef = useRef(null);
 
   const submit = (e) => {
@@ -22,8 +19,10 @@ export default function TodoForm({ onAdd, placeholder = "Mau mengerjakan apa?" }
       inputRef.current?.focus();
       return;
     }
-    onAdd({ title: clean, priority, deadline });
+    onAdd({ title: clean, priority, deadline, time: deadline ? time : "", remind });
     setTitle("");
+    setTime("");
+    setRemind("auto");
     inputRef.current?.focus();
   };
 
@@ -62,35 +61,14 @@ export default function TodoForm({ onAdd, placeholder = "Mau mengerjakan apa?" }
           </div>
         </div>
 
-        <div className="option-group">
-          <span className="option-label">Deadline</span>
-          <div className="date-row">
-            {QUICK_DATES.map((q) => {
-              const val = addDays(q.days);
-              return (
-                <button
-                  key={q.label}
-                  type="button"
-                  className={`chip ${deadline === val ? "active" : ""}`}
-                  onClick={() => setDeadline(val)}
-                >
-                  {q.label}
-                </button>
-              );
-            })}
-            <input
-              type="date"
-              className="date-input"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-            />
-            {deadline && (
-              <button type="button" className="chip ghost" onClick={() => setDeadline("")}>
-                Tanpa deadline
-              </button>
-            )}
-          </div>
-        </div>
+        <WhenPicker
+          deadline={deadline}
+          setDeadline={setDeadline}
+          time={time}
+          setTime={setTime}
+          remind={remind}
+          setRemind={setRemind}
+        />
       </div>
     </form>
   );

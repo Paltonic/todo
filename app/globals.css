@@ -265,6 +265,25 @@ button { cursor: pointer; border: none; background: none; }
 .badge-from { background: #f2f1f8; color: var(--muted); font-weight: 600; }
 .logo-warn { background: linear-gradient(135deg, var(--mid), var(--high)); box-shadow: none; }
 
+/* ---------- Jam & pengingat ---------- */
+.hint { font-size: 13px; color: var(--muted); font-weight: 500; padding: 0 4px; }
+.remind-select {
+  padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line);
+  background: #fff; font-size: 14px; font-weight: 600; outline: none; cursor: pointer;
+}
+.remind-select:focus { border-color: var(--primary); }
+.badge-bell { background: var(--primary-soft); padding: 3px 7px; font-size: 11px; }
+
+.notify-banner {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 16px;
+  border-radius: 16px; background: linear-gradient(135deg, var(--primary-soft), #fff);
+  border: 1.5px dashed var(--primary);
+}
+.notify-icon { font-size: 24px; }
+.notify-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }
+.notify-text strong { color: var(--text); font-size: 14.5px; }
+.notify-err { color: var(--high); font-size: 12px; }
+
 /* ---------- Install ---------- */
 .header-actions { display: flex; align-items: center; gap: 6px; }
 .install-wrap { position: relative; }

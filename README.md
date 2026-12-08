@@ -50,11 +50,49 @@ Ikon "Tugas Kita" muncul di layar utama dan terbuka layar penuh tanpa address ba
 
 > Ingin file **APK** untuk Play Store? Masukkan alamat Vercel ke https://www.pwabuilder.com → *Package for stores* → Android.
 
+## 5. Aktifkan notifikasi pengingat
+
+Notifikasi dikirim oleh fungsi terjadwal Netlify (`netlify/functions/send-reminders.mjs`) yang jalan
+tiap menit, jadi HP tetap bunyi walau aplikasinya ditutup.
+
+**a. Kunci Web Push (VAPID)**
+Firebase Console → ⚙️ Project settings → tab **Cloud Messaging** → bagian *Web Push certificates* →
+**Generate key pair** → salin kuncinya ke `NEXT_PUBLIC_FIREBASE_VAPID_KEY`.
+
+**b. Kunci server (service account)**
+Project settings → tab **Service accounts** → **Generate new private key** → file JSON terunduh. Dari file itu:
+- `client_email` → `FIREBASE_CLIENT_EMAIL`
+- `private_key` → `FIREBASE_PRIVATE_KEY` (salin utuh, termasuk `-----BEGIN PRIVATE KEY-----` sampai `-----END PRIVATE KEY-----\n`)
+
+Kunci ini RAHASIA: jangan di-upload ke GitHub, cukup masukkan di Netlify.
+
+**c. Netlify**
+Tambahkan 3 variabel di atas di Site configuration → Environment variables → **Clear cache and deploy site**.
+Cek di Netlify → **Logs → Functions** → `send-reminders` muncul dengan jadwal tiap menit.
+
+> Kalau deploy gagal dengan pesan batas ukuran environment variables (4KB), ubah *Scopes* semua
+> variabel `NEXT_PUBLIC_...` menjadi **Builds** saja.
+
+**d. Firestore rules**
+Tempel ulang isi `firestore.rules` (sudah ada tambahan bagian `tokens`) → Publish.
+
+**e. Di HP**
+Buka aplikasi → ketuk **Aktifkan** di kotak "Aktifkan pengingat" → izinkan notifikasi.
+Lakukan di setiap HP/laptop yang ingin dapat notifikasi.
+- **iPhone:** notifikasi hanya bisa setelah aplikasi di-install ke Layar Utama (iOS 16.4 ke atas) dan dibuka dari ikonnya.
+
+**Kapan notifikasi dikirim?**
+- Tugas dengan tanggal + jam → tepat di jamnya (atau 15 menit / 1 jam sebelumnya, bisa dipilih).
+- Tugas dengan tanggal tanpa jam → jam 07.00 pagi di hari deadline.
+- Tugas tanpa tanggal, sudah selesai, atau pengingat "Tanpa pengingat" → tidak ada notifikasi.
+- Notifikasi tugas dikirim ke HP pemilik daftarnya.
+
 ## Cara pakai
 
 - **Pindah daftar:** ketuk kartu nama di atas. Warna aplikasi ikut berubah (ungu / pink) supaya jelas sedang melihat daftar siapa.
   Kamu juga bisa menambah tugas ke daftar pasangan; tugas itu diberi label "dari (nama kamu)".
-- **Tambah:** ketik tugas → pilih prioritas & deadline → Enter.
+- **Tambah:** ketik tugas → pilih prioritas → tanggal (opsional) → jam (opsional) → pengingat → Enter.
+- **Edit:** ikon pensil → ubah → Simpan.
 - **Selesai:** ketuk lingkaran atau teks tugas.
 - **Hapus:** ikon tempat sampah → tombol **Batalkan** muncul 5 detik.
 - **Urutkan:** *Otomatis* menaruh yang terlambat & deadline hari ini/besok paling atas, lalu prioritas tinggi, lalu deadline terdekat.
