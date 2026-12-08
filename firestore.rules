@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // GANTI dua email di bawah dengan email Google kalian berdua
+    // (harus sama persis dengan PERSON1_EMAIL & PERSON2_EMAIL di .env.local, huruf kecil)
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email in ['budi@gmail.com', 'sari@gmail.com'];
+    }
+
+    // Hanya dua orang tersebut yang bisa membuka aplikasi.
+    // Masing-masing punya daftar sendiri: lists/orang1 dan lists/orang2.
+    match /lists/{personId}/todos/{todoId} {
+      allow read, write: if isMember()
+        && (personId == 'orang1' || personId == 'orang2');
+    }
+  }
+}
